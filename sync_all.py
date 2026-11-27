@@ -1,6 +1,7 @@
 """Run all configured Fitness Tracker syncs with one Garmin session."""
 import os
 import runpy
+import traceback
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -25,6 +26,14 @@ def main():
                 runpy.run_path(str(Path(__file__).with_name(script)))["main"](garmin, notion)
             except Exception as error:
                 print(f"{script} failed ({type(error).__name__}).", flush=True)
+                traceback.print_tb(error.__traceback__)
+                if isinstance(error, ValueError):
+                    detail = str(error)
+                    for name in required + ("GARMINTOKENS",):
+                        secret = os.getenv(name)
+                        if secret:
+                            detail = detail.replace(secret, "***")
+                    print(f"Validation error: {detail}", flush=True)
                 failures.append(script)
     if failures:
         raise SystemExit("Failed syncs: " + ", ".join(failures))
