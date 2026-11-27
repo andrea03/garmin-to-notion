@@ -195,12 +195,18 @@ def main(garmin=None, client=None):
             continue
         name = replace_activity_name_by_typeId(type_id)
         if name == "Unnamed Activity":
-            raise ValueError(f"Unsupported Garmin personal record type: {type_id}")
+            print(f"Warning: skipping unsupported Garmin personal record type {type_id}; "
+                  "its existing Notion records are preserved.", flush=True)
+            continue
         if type_id in current:
             raise ValueError(f"Multiple current Garmin records for type {type_id}")
         record_time(record["prStartTimeGmtFormatted"])
         value, pace = format_garmin_value(record["value"], record.get("activityType"), type_id)
         current[type_id] = (record, name, value, pace)
+
+    if not current:
+        print("No supported personal records returned; existing Notion records are preserved.", flush=True)
+        return
 
     rows = all_rows(client, database_id)
     selected_ids = set()
